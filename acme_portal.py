@@ -33,22 +33,31 @@ from cryptography.hazmat.primitives.serialization import (
 from cryptography.hazmat.primitives import hashes as crypto_hashes
 from cryptography import x509
 
-from acme import client, challenges
+from acme import client, challenges, errors
 from acme.client import ClientNetwork
 from acme.messages import (
-    Registration, RegistrationResource, Order, OrderResource,
+    NewRegistration, Registration, RegistrationResource, Order, OrderResource,
     AuthorizationResource, ChallengeBody, Directory, Authorization,
 )
 from acme.challenges import DNS01Response
 from acme.crypto_util import make_csr
 import josepy as jose
+import sys
+
+# Windows 控制台及重定向日志可能使用不支持中文的编码。
+for stream in (sys.stdout, sys.stderr):
+    if hasattr(stream, "reconfigure"):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            pass
 
 # ════════════════════════ 配置 ════════════════════════
 
 JWT_SECRET = os.environ.get("PORTAL_JWT_SECRET", "")
 if not JWT_SECRET:
     JWT_SECRET = hashlib.sha256(os.urandom(64)).hexdigest()
-    print(f"[*] 自动生成 JWT_SECRET: {JWT_SECRET[:16]}...")
+    print("[*] 已自动生成临时 JWT_SECRET")
     print("  可通过环境变量 PORTAL_JWT_SECRET 设置固定值")
 
 SMTP_HOST = os.environ.get("SMTP_HOST", "")
@@ -137,7 +146,7 @@ def init_db():
             db.commit()
         except: pass
     db.close()
-    print("[✓] 数据库初始化完成")
+    print("[OK] 数据库初始化完成")
 
 def backfill_expires():
     """扫描已有证书文件，回填 expires_at"""
@@ -156,7 +165,7 @@ def backfill_expires():
             except: pass
     if updated:
         db.commit()
-        print(f"[✓] 回填了 {updated} 个证书的到期时间")
+        print(f"[OK] 回填了 {updated} 个证书的到期时间")
     db.close()
 
 def seed_admin():
@@ -171,7 +180,7 @@ def seed_admin():
             (ADMIN_EMAIL, pwd)
         )
         db.commit()
-        print(f"[✓] 超级管理员已创建: {ADMIN_EMAIL}")
+        print(f"[OK] 超级管理员已创建: {ADMIN_EMAIL}")
     else:
         # 确保管理员标记和无限额度
         db.execute("UPDATE users SET is_admin=1, max_certs=-1 WHERE email=? AND (is_admin=0 OR max_certs!=-1)",
@@ -241,7 +250,7 @@ def send_verify_email(to_email: str, code: str) -> bool:
             s.sendmail(SMTP_FROM,[to_email],msg.as_string())
         return True
     except Exception as e:
-        print(f"[✗] 邮件发送失败: {e}")
+        print(f"[ERR] 邮件发送失败: {e}")
         return False
 
 def is_valid_email(email: str) -> bool:
@@ -271,10 +280,13 @@ def _make_engine(domain: str) -> tuple:
     net = ClientNetwork(key=jwk, user_agent="acme-web-v2/1.0")
     d = Directory.from_json(net.get(DIRECTORY_URL).json())
     cli = client.ClientV2(d, net=net)
-    resp = net.post(d.newAccount, Registration(only_return_existing=True,terms_of_service_agreed=True), acme_version=2)
-    data = resp.json()
-    regr = RegistrationResource(body=Registration.from_json(data),uri=resp.headers.get('Location',''))
-    cli.query_registration(regr)
+    # 新密钥注册账户，已有密钥通过 CA 返回的账户地址恢复。
+    try:
+        regr = cli.new_account(NewRegistration(terms_of_service_agreed=True))
+    except errors.ConflictError as exc:
+        regr = cli.query_registration(
+            RegistrationResource(body=Registration(), uri=exc.location))
+    net.account = regr
     return ak, jwk, net, cli
 
 def get_zone(domain: str) -> str:
@@ -922,12 +934,11 @@ def index():
 # ════════════════════════ 主入口 ════════════════════════
 
 if __name__ == "__main__":
-    import sys
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 10501
     os.makedirs("templates", exist_ok=True)
     init_db()
     seed_admin()
     backfill_expires()
-    print(f"[✓] 管理门户启动: http://0.0.0.0:{port}")
+    print(f"[OK] 管理门户启动: http://0.0.0.0:{port}")
     print(f"    SMTP: {'已配置' if SMTP_HOST else '未配置（开发模式）'}")
     app.run(host="0.0.0.0", port=port, debug=False, threaded=True)

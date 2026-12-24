@@ -8,18 +8,26 @@
 
 | 平台 | 文件 | 下载 |
 |------|------|------|
-| 🪟 Windows | `ACME证书管理.exe`（18MB） | [⬇️ 下载](releases/ACME证书管理.exe) |
-| 🐧 Linux | `acme-portal-linux`（17MB） | [⬇️ 下载](releases/acme-portal-linux) |
-| 🐍 源码 | 需 Python 3.6+ | [从源码运行](#开发者从源码运行) |
+| 🪟 Windows | `ACME证书管理.exe` | [⬇️ 下载](https://raw.githubusercontent.com/taoge1/ACME-Portal-SSL-/main/releases/ACME证书管理.exe) |
+| 🐧 Linux | `acme-portal-linux` | [⬇️ 下载](https://raw.githubusercontent.com/taoge1/ACME-Portal-SSL-/main/releases/acme-portal-linux) |
+| 🐍 源码 | 需 Python 3.10+ | [从源码运行](#开发者从源码运行) |
 
 > 下载后双击/运行即可，浏览器打开 `http://localhost:10501` 使用
 
-![Python](https://img.shields.io/badge/Python-3.6%2B-blue)
-![Flask](https://img.shields.io/badge/Flask-2.0-green)
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
+![Flask](https://img.shields.io/badge/Flask-3.x-green)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20|%20Linux%20|%20macOS-lightgrey)
 
 ---
+
+## 2026-12-24 修复说明
+
+- 支持首次注册 ACME 账户及使用已有账户密钥恢复注册信息，修复 Windows 控制台编码问题。
+- Windows x64 和 Linux x86-64（Ubuntu 24.04 环境构建）均已更新。可使用 [SHA-256 校验文件](releases/SHA256SUMS) 核对下载内容。
+- 升级前先停止旧程序，备份工作目录中的 `state/`，替换可执行文件后从原工作目录启动。请勿公开该目录，其中包含数据库和私钥。
+- 首次启动前请设置 `ADMIN_EMAIL`、`ADMIN_PASSWORD` 和 `PORTAL_JWT_SECRET`。服务默认监听所有网卡，未配置 SMTP 时会直接返回验证码，请限制网络访问。
+- 在项目根目录执行 `python -m unittest discover -s tests -v` 运行离线测试。测试模拟 CA 响应，不签发真实证书。
 
 ## 📦 快速开始（推荐）
 
@@ -30,18 +38,18 @@
 1. **双击** `ACME证书管理.exe`
 2. 弹出命令行窗口，自动启动服务
 3. 浏览器打开 http://localhost:10501
-4. 用管理账号登录：`admin@example.com` / `admin123`
+4. 用首次启动时设置的管理账号登录，未设置时默认为 `admin@example.com` / `admin123`
 5. 开始签发免费 SSL 证书！
 
 > 💡 命令行窗口不要关，关了服务就停了。可以最小化到任务栏。
 
-### Linux / macOS 用户
+### Linux x86-64 用户
 
-下载 `acme-portal` 可执行文件：
+下载 `acme-portal-linux` 可执行文件：
 
 ```bash
-chmod +x acme-portal
-./acme-portal
+chmod +x acme-portal-linux
+./acme-portal-linux
 # 浏览器打开 http://localhost:10501
 ```
 
@@ -134,7 +142,7 @@ blog.example.com
 
 | 层级 | 技术 |
 |------|------|
-| 后端 | Flask 2.0 + Python |
+| 后端 | Flask 3.x + Python |
 | 前端 | 纯 HTML/CSS/JS SPA（零框架） |
 | 证书 | Let's Encrypt / ACME v2 |
 | 数据库 | SQLite |
@@ -168,8 +176,8 @@ acme-portal/
 
 ```bash
 # 1. 克隆
-git clone https://github.com/taoge1/acme-portal.git
-cd acme-portal
+git clone https://github.com/taoge1/ACME-Portal-SSL-.git
+cd ACME-Portal-SSL-
 
 # 2. 安装依赖
 pip install -r requirements.txt
@@ -182,7 +190,7 @@ python3 acme_portal.py
 
 ### 配置 SMTP（可选，用于发送验证码邮件）
 
-编辑 `.env`（参考 `.env.example`）：
+启动前设置以下环境变量（参考 `.env.example`，程序不会自动加载该文件）：
 
 ```
 SMTP_HOST=smtp.qq.com
@@ -192,7 +200,7 @@ SMTP_PASS=your_smtp_password
 SMTP_FROM=your_email@qq.com
 ```
 
-不配置 SMTP 也能签发证书，只是用户登录只能用密码模式。
+未配置 SMTP 时，开发模式会直接返回验证码。请仅在可信的本地环境使用，切勿直接暴露到公网。
 
 ---
 

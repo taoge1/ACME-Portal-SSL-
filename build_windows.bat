@@ -3,12 +3,13 @@ REM Windows 下打包为 exe
 REM 前提：已安装 Python + pyinstaller
 REM 用法：双击运行
 
-pip install pyinstaller flask cryptography acme josepy requests
+chcp 65001 >nul
+cd /d "%~dp0"
+python -m pip install "pyinstaller>=6.20,<7" -r requirements.txt || exit /b 1
 
-pyinstaller --onefile ^
+python -m PyInstaller --onefile ^
   --name "ACME证书管理" ^
-  --add-data "templates;templates" ^
-  --add-data "state;state" ^
+  --add-data "templates/portal.html;templates" ^
   --hidden-import flask ^
   --hidden-import cryptography ^
   --hidden-import acme ^
@@ -26,7 +27,7 @@ pyinstaller --onefile ^
   --hidden-import email.mime.multipart ^
   --hidden-import email.mime.base ^
   --hidden-import email.encoders ^
-  acme_portal.py
+  acme_portal.py || exit /b 1
 
 echo.
 echo 打包完成！exe 文件在 dist\ACME证书管理.exe

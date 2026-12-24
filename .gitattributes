@@ -1,0 +1,5 @@
+*.sh text eol=lf
+*.bat text eol=crlf
+releases/SHA256SUMS text eol=lf
+releases/*.exe binary
+releases/acme-portal-linux binary

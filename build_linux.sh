@@ -1,11 +1,12 @@
 #!/bin/bash
-# 在 Linux 下打包为可执行文件（适用于 Linux/Mac 用户）
+# 在 Linux 下打包为可执行文件
 # Windows 用户请用 build_windows.bat
 
-pyinstaller --onefile \
-  --name "acme-portal" \
-  --add-data "templates:templates" \
-  --add-data "state:state" \
+set -eu
+cd "$(dirname "$0")"
+python3 -m PyInstaller --onefile \
+  --name "acme-portal-linux" \
+  --add-data "templates/portal.html:templates" \
   --hidden-import flask \
   --hidden-import cryptography \
   --hidden-import acme \
@@ -26,6 +27,6 @@ pyinstaller --onefile \
   acme_portal.py
 
 echo ""
-echo "打包完成！可执行文件在 dist/acme-portal"
-echo "运行方式：./dist/acme-portal"
+echo "打包完成！可执行文件在 dist/acme-portal-linux"
+echo "运行方式：./dist/acme-portal-linux"
 echo "浏览器打开：http://localhost:10501"

@@ -1,5 +1,5 @@
-flask>=2.0,<3.0
-cryptography>=35.0
-acme>=2.0,<4.0
-josepy>=1.13
-requests>=2.25
+Flask>=3.0,<4
+cryptography>=48,<51
+acme==5.6.0
+josepy>=2.2,<3
+requests>=2.32,<3
